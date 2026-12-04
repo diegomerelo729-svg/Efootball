@@ -2,33 +2,36 @@
 name: Build eFootball AI Android
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+  workflow_dispatch:
 
 jobs:
   build:
-    name: Build APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar codigo
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Configurar Java 17
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Extraer proyecto Android
+        run: |
+          unzip -o eFootball_AI_Android_Starter.zip -d .
+          echo "Archivos del proyecto:"
+          ls -la
+          find . -name "settings.gradle.kts"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Compilar aplicacion
+      - name: Compilar aplicación
         run: gradle :app:assembleDebug
 
       - name: Guardar APK
