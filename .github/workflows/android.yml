@@ -3,6 +3,7 @@ name: Build eFootball AI Android
 
 on:
   push:
+    branches: [principal]
   workflow_dispatch:
 
 jobs:
@@ -19,23 +20,45 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Extraer proyecto Android
+      - name: Extraer proyecto
         run: |
-          unzip -o eFootball_AI_Android_Starter.zip -d .
-          echo "Archivos del proyecto:"
-          ls -la
-          find . -name "settings.gradle.kts"
+          if [ ! -f "eFootball_AI_Android_Starter.zip" ]; then
+            echo "ERROR: No se encontró el ZIP"
+            exit 1
+          fi
+
+          mkdir -p extracted
+          unzip -o eFootball_AI_Android_Starter.zip -d extracted
+
+      - name: Encontrar proyecto Gradle
+        run: |
+          SETTINGS=$(find extracted -type f \
+            \( -name "settings.gradle.kts" -o -name "settings.gradle" \) \
+            -print -quit)
+
+          if [ -z "$SETTINGS" ]; then
+            echo "ERROR: No se encontró settings.gradle"
+            find extracted -maxdepth 4 -type f
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$SETTINGS")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Proyecto encontrado en: $PROJECT_DIR"
+          ls -la "$PROJECT_DIR"
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Compilar aplicación
-        run: gradle :app:assembleDebug
+      - name: Compilar APK
+        run: |
+          cd "$PROJECT_DIR"
+          gradle :app:assembleDebug
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: eFootball-AI-APK
-          path: app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
